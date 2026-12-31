@@ -1,6 +1,7 @@
 """Web app for the review analyzer. Run locally with: streamlit run app.py"""
 
 import io
+import json
 from pathlib import Path
 
 import openai
@@ -10,10 +11,15 @@ import review_analyzer as ra
 
 MAX_REVIEWS = 25
 SAMPLE = Path(__file__).with_name("reviews.csv")
+DEMO = Path(__file__).with_name("demo_results.json")
 
 st.set_page_config(page_title="Review Analyzer", page_icon="📝")
 st.title("Customer review analyzer")
 st.write("Upload customer reviews to get sentiment, issues, urgent cases and draft replies.")
+
+if st.button("See a demo (no key needed)"):
+    demo = json.loads(DEMO.read_text(encoding="utf-8"))
+    st.session_state["output"] = (demo["results"], demo["summary"], True)
 
 # Visitors use their own key, so a public link can't spend the owner's money.
 key = st.text_input("Your OpenAI API key", type="password",
@@ -50,7 +56,7 @@ if st.button(f"Analyze {len(reviews)} reviews ({calls} API calls)",
             bar.progress((number - 1) / len(reviews), f"Analyzing {number}/{len(reviews)}")
             results.append(ra.analyze(client, review, votes))
         summary = ra.ask(client, ra.summary_messages(results))
-        st.session_state["output"] = (results, summary)
+        st.session_state["output"] = (results, summary, False)
     except openai.AuthenticationError:
         st.error("OpenAI rejected that API key. Check it and try again.")
     except openai.RateLimitError:
@@ -60,7 +66,10 @@ if st.button(f"Analyze {len(reviews)} reviews ({calls} API calls)",
     bar.empty()
 
 if "output" in st.session_state:
-    results, summary = st.session_state["output"]
+    results, summary, is_demo = st.session_state["output"]
+    if is_demo:
+        st.info("Demo: saved results from a real gpt-4o-mini run on the six sample "
+                "reviews (31 Dec 2026). Add a key to analyze your own.")
     st.subheader("Summary")
     st.text(summary)
     st.subheader("Reviews")

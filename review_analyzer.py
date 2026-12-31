@@ -71,6 +71,8 @@ Follow these steps:
 1. If the sentiment is positive, thank the customer for something specific they said.
 2. If it is negative or mixed, apologize once and address each known issue.
 3. Do not promise a refund, replacement or date. Say the support team will follow up.
+4. Write only the message body: no greeting line, sign-off or placeholders like [Your Name].
+5. Do not add praise or details the customer did not mention.
 
 Sentiment: {sentiment}
 Known issues: {", ".join(issues) or "none"}
