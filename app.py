@@ -6,8 +6,10 @@ from pathlib import Path
 
 import openai
 import streamlit as st
+from langgraph.errors import GraphRecursionError
 
 import review_analyzer as ra
+import review_chat as rc
 
 MAX_REVIEWS = 25
 SAMPLE = Path(__file__).with_name("reviews.csv")
@@ -15,11 +17,27 @@ DEMO = Path(__file__).with_name("demo_results.json")
 
 st.set_page_config(page_title="Review Analyzer", page_icon="📝")
 st.title("Customer review analyzer")
+
+
+def reset_chat():
+    st.session_state["chat"] = []
+    st.session_state.pop("agent", None)
+
+
+def openai_problem(error):
+    if isinstance(error, openai.AuthenticationError):
+        return "OpenAI rejected that API key. Check it and try again."
+    if isinstance(error, openai.RateLimitError):
+        return "OpenAI's rate limit or your account's credit has been reached."
+    return f"The request to OpenAI failed ({type(error).__name__}). Please try again."
+
+
 st.write("Upload customer reviews to get sentiment, issues, urgent cases and draft replies.")
 
 if st.button("See a demo (no key needed)"):
     demo = json.loads(DEMO.read_text(encoding="utf-8"))
     st.session_state["output"] = (demo["results"], demo["summary"], True)
+    reset_chat()
 
 # Visitors use their own key, so a public link can't spend the owner's money.
 key = st.text_input("Your OpenAI API key", type="password",
@@ -57,12 +75,9 @@ if st.button(f"Analyze {len(reviews)} reviews ({calls} API calls)",
             results.append(ra.analyze(client, review, votes))
         summary = ra.ask(client, ra.summary_messages(results))
         st.session_state["output"] = (results, summary, False)
-    except openai.AuthenticationError:
-        st.error("OpenAI rejected that API key. Check it and try again.")
-    except openai.RateLimitError:
-        st.error("OpenAI's rate limit or your account's credit has been reached.")
+        reset_chat()
     except openai.OpenAIError as error:
-        st.error(f"The request to OpenAI failed ({type(error).__name__}). Please try again.")
+        st.error(openai_problem(error))
     bar.empty()
 
 if "output" in st.session_state:
@@ -73,9 +88,9 @@ if "output" in st.session_state:
     st.subheader("Summary")
     st.text(summary)
     st.subheader("Reviews")
-    for r in sorted(results, key=lambda r: not r["urgent"]):
+    for n, r in sorted(enumerate(results, 1), key=lambda item: not item[1]["urgent"]):
         flag = "🚨 " if r["urgent"] else ""
-        with st.expander(f"{flag}{r['product'] or 'Product not named'} ({r['sentiment']})"):
+        with st.expander(f"{flag}#{n} {r['product'] or 'Product not named'} ({r['sentiment']})"):
             st.caption("Review")
             st.text(r["review"])
             st.caption("Issues")
@@ -83,3 +98,38 @@ if "output" in st.session_state:
             st.caption("Draft reply")
             st.text(r["reply"])
     st.download_button("Download report", ra.build_report(results, summary), "report.md")
+
+    st.subheader("Ask your reviews")
+    if not key:
+        st.caption("Add your OpenAI API key at the top of the page to ask questions.")
+    else:
+        st.caption('Try: "What should we fix first?" or "How many reviews are negative?"')
+    chat = st.session_state.setdefault("chat", [])
+    for message in chat:
+        with st.chat_message(message["role"]):
+            st.text(message["text"])
+            if message.get("source"):
+                st.caption(message["source"])
+
+    question = st.chat_input("Ask about these reviews", disabled=not key, max_chars=500)
+    if question:
+        with st.chat_message("user"):
+            st.text(question)
+        try:
+            with st.spinner("Looking through the reviews..."):
+                # Build the search index once, and again only if the key changes
+                if st.session_state.get("agent", (None,))[0] != key:
+                    st.session_state["agent"] = (key, rc.build_agent(results, key.strip()))
+                answer, tools, numbers = rc.ask_agent(
+                    st.session_state["agent"][1], question, chat)
+        except openai.OpenAIError as error:
+            st.error(openai_problem(error))
+        except GraphRecursionError:
+            st.error("That question took too many steps. Try a simpler one.")
+        else:
+            source = "Tools used: " + (", ".join(tools) or "none")
+            if numbers:
+                source += " | Reviews searched: " + ", ".join(f"#{n}" for n in numbers)
+            chat += [{"role": "user", "text": question},
+                     {"role": "assistant", "text": answer, "source": source}]
+            st.rerun()

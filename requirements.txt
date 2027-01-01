@@ -1,2 +1,4 @@
 openai>=1.40,<3
 streamlit>=1.38,<2
+langchain>=1,<2
+langchain-openai>=1,<2

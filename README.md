@@ -13,6 +13,17 @@ Each review goes through three prompts, and a fourth summarizes the whole batch:
 3. **Reply:** a short draft based on the first two results
 4. **Summary:** an overview for a product manager
 
+## Ask your reviews
+
+After the analysis, you can ask questions in a chat. A LangChain agent picks the right tool for each question:
+
+| Tool | Good for | Example |
+|---|---|---|
+| `search_reviews` | What customers said, found by meaning (RAG) | "Any safety problems?" |
+| `count_reviews` | Exact totals | "How many reviews are negative?" |
+
+Search alone returns only the closest few reviews, so it can't count reliably. That is why counting has its own tool. Answers are told to cite reviews, and the app shows which tools ran and which reviews the search returned.
+
 ## Prompting techniques
 
 | Technique | Where it is used |
@@ -22,6 +33,7 @@ Each review goes through three prompts, and a fourth summarizes the whole batch:
 | Structured output | Details come back as JSON, which the code checks before using |
 | Conditional prompting | Replies follow different steps for positive and negative reviews |
 | Prompt chaining | Earlier results feed the reply and summary prompts |
+| Grounding | The chat is told to answer only from tool results, and to say when the reviews don't cover a question |
 | Self-consistency | Optional majority vote over 3 or 5 sentiment answers |
 
 ## Prompt injection test

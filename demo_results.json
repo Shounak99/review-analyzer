@@ -2,6 +2,14 @@
   "summary": "The overall picture indicates a mix of positive and negative sentiments across various products, with some urgent issues that need immediate attention.\n\n- Common issues include:\n  - The BrewPro kettle has a critical issue of starting to smoke.\n  - The TrailMax backpack has a durability concern with a zip breaking within a month.\n  - Delivery delays and poor customer service are highlighted in reviews without specific product mentions.\n\n- Recommended next action: Prioritize addressing the urgent safety concern with the BrewPro kettle and improve customer service response times.",
   "results": [
     {
+      "review": "The AirLite headphones sound amazing and the battery lasts all week. Best purchase this year!",
+      "sentiment": "positive",
+      "product": "AirLite headphones",
+      "issues": [],
+      "urgent": false,
+      "reply": "Thank you so much for your wonderful review! We're thrilled to hear that you love the sound quality of your AirLite headphones and that the battery life has exceeded your expectations. Your satisfaction means a lot to us, and we appreciate your support!"
+    },
+    {
       "review": "My BrewPro kettle started smoking on the second use. This is dangerous and I want a refund.",
       "sentiment": "negative",
       "product": "BrewPro kettle",
@@ -10,14 +18,6 @@
       ],
       "urgent": true,
       "reply": "Dear Customer,\n\nI’m truly sorry to hear that your BrewPro kettle started smoking on the second use. Your safety is our top priority, and we understand your concern. Our support team will follow up with you to address this issue. Thank you for bringing it to our attention.\n\nBest regards,\n[Your Name]"
-    },
-    {
-      "review": "The AirLite headphones sound amazing and the battery lasts all week. Best purchase this year!",
-      "sentiment": "positive",
-      "product": "AirLite headphones",
-      "issues": [],
-      "urgent": false,
-      "reply": "Thank you so much for your wonderful review! We're thrilled to hear that you love the sound quality of your AirLite headphones and that the battery life has exceeded your expectations. Your satisfaction means a lot to us, and we appreciate your support!"
     },
     {
       "review": "The TrailMax backpack is roomy and comfortable, but one zip broke within a month.",
